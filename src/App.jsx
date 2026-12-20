@@ -1416,6 +1416,25 @@ export default function App() {
     [user]
   );
 
+  const handleSaveRushBest = useCallback(
+    (bestScore) => {
+      if (!bestScore || !user?.uid || user?.isGuest) return;
+      setProfile((prev) =>
+        prev ? { ...prev, puzzleRushBest: Math.max(Number(prev.puzzleRushBest || 0), bestScore) } : prev
+      );
+      setDoc(
+        doc(db, 'users', user.uid),
+        { puzzleRushBest: bestScore },
+        { merge: true }
+      ).catch((error) => console.warn('Could not save Puzzle Rush best:', error));
+    },
+    [user]
+  );
+
+  const handleToggleMute = useCallback(() => {
+    setGameSettings((prev) => ({ ...prev, muted: !prev.muted }));
+  }, []);
+
   const handleProfileUpdate = useCallback((patch) => {
     setUser((prev) => (prev ? { ...prev, ...patch } : prev));
     setProfile((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -1864,6 +1883,8 @@ export default function App() {
         <Puzzles
           onBack={() => setActiveExtraPage(null)}
           onAwardXP={handleAwardXP}
+          rushBest={Number(profile?.puzzleRushBest || 0)}
+          onSaveRushBest={handleSaveRushBest}
           selectedPieces={selectedPieces}
           selectedBoard={selectedBoard}
         />
@@ -1887,6 +1908,7 @@ export default function App() {
           level={Math.max(1, Math.min(100, Number(profile?.totalGamesPlayed || 0)))}
           onBack={() => { setInitialFen(null); setReviewPgn(null); setStage('menu'); }}
           onGameEnd={handleGameEnd}
+          onToggleMute={handleToggleMute}
           selectedPieces={selectedPieces}
           selectedBoard={selectedBoard}
           settings={gameSettings}

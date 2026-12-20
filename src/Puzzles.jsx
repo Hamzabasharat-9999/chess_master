@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import { PIECE_THEMES, BOARD_THEMES } from './themes';
@@ -7,6 +7,21 @@ import { buildUnitsUpTo, getPuzzleByGlobalIndex } from './endlessPuzzles';
 import './Puzzles.css';
 
 const STORAGE_KEY = 'chessMaster_puzzleProgress_v2';
+const RUSH_BEST_KEY = 'chessMaster_puzzleRushBest';
+
+function loadRushBest(initialBest = 0) {
+  try {
+    const saved = Number(localStorage.getItem(RUSH_BEST_KEY) || 0);
+    return Math.max(saved, Number(initialBest || 0));
+  } catch {
+    return Number(initialBest || 0);
+  }
+}
+
+function formatRushTime(sec) {
+  const safe = Math.max(0, Math.floor(sec));
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+}
 
 function loadProgress() {
   try {
@@ -38,9 +53,12 @@ function saveProgress(next) {
 export default function Puzzles({
   onBack,
   onAwardXP,
+  rushBest: rushBestProp = 0,
+  onSaveRushBest,
   selectedPieces = 'Classic',
   selectedBoard = 'Sage',
 }) {
+  const [modeTab, setModeTab] = useState('path'); // 'path' | 'rush'
   const [progress, setProgress] = useState(loadProgress);
   const [activeIndex, setActiveIndex] = useState(null);
   const [boardGame, setBoardGame] = useState(null);
@@ -50,6 +68,121 @@ export default function Puzzles({
   const [showHint, setShowHint] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [shake, setShake] = useState(false);
+
+  // Puzzle Rush (3-Min / 3-Strike) state
+  const [rushBest, setRushBest] = useState(() => loadRushBest(rushBestProp));
+  const [rushState, setRushState] = useState('idle'); // 'idle' | 'playing' | 'over'
+  const [rushSeconds, setRushSeconds] = useState(180);
+  const [rushStrikes, setRushStrikes] = useState(0);
+  const [rushScore, setRushScore] = useState(0);
+  const [rushPuzzleIdx, setRushPuzzleIdx] = useState(0);
+  const [rushGame, setRushGame] = useState(null);
+  const [rushSelectedSq, setRushSelectedSq] = useState(null);
+  const [rushFlash, setRushFlash] = useState('');
+
+  const rushLevel = useMemo(
+    () => (rushState === 'playing' ? getPuzzleByGlobalIndex(rushPuzzleIdx) : null),
+    [rushState, rushPuzzleIdx]
+  );
+
+  useEffect(() => {
+    if (rushState !== 'playing') return undefined;
+    const timer = window.setInterval(() => {
+      setRushSeconds((prev) => {
+        if (prev <= 1) {
+          setRushState('over');
+          playChessSound('draw');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [rushState]);
+
+  const startPuzzleRush = () => {
+    const startIdx = Math.floor(Math.random() * 6);
+    const first = getPuzzleByGlobalIndex(startIdx);
+    setRushPuzzleIdx(startIdx);
+    setRushGame(new Chess(first.fen));
+    setRushSelectedSq(null);
+    setRushScore(0);
+    setRushStrikes(0);
+    setRushSeconds(180);
+    setRushFlash('');
+    setRushState('playing');
+  };
+
+  const commitRushBest = (score) => {
+    if (score > rushBest) {
+      setRushBest(score);
+      try {
+        localStorage.setItem(RUSH_BEST_KEY, String(score));
+      } catch {
+        // Ignore storage errors.
+      }
+      onSaveRushBest?.(score);
+    }
+  };
+
+  const tryRushMove = (from, to) => {
+    if (rushState !== 'playing' || !rushGame || !rushLevel) return false;
+    const next = new Chess(rushGame.fen());
+    let move;
+    try {
+      move = next.move({ from, to, promotion: 'q' });
+    } catch {
+      return false;
+    }
+    if (!move) return false;
+
+    const uci = `${move.from}${move.to}${move.promotion || ''}`;
+    const expected = rushLevel.solution[0];
+    const isCorrect =
+      uci === expected ||
+      uci.slice(0, 4) === expected.slice(0, 4) ||
+      (rushLevel.acceptAnyMate && next.isCheckmate());
+
+    if (isCorrect) {
+      playChessSound('win');
+      const nextScore = rushScore + 1;
+      setRushScore(nextScore);
+      commitRushBest(nextScore);
+      onAwardXP?.(10);
+      setRushFlash('✓ +1');
+      const nextIdx = rushPuzzleIdx + 1;
+      const upcoming = getPuzzleByGlobalIndex(nextIdx);
+      setRushPuzzleIdx(nextIdx);
+      setRushGame(new Chess(upcoming.fen));
+      setRushSelectedSq(null);
+      return true;
+    }
+
+    playChessSound('lose');
+    setShake(true);
+    window.setTimeout(() => setShake(false), 380);
+    const nextStrikes = rushStrikes + 1;
+    setRushStrikes(nextStrikes);
+    setRushFlash(`✕ Strike ${nextStrikes}/3`);
+    if (nextStrikes >= 3) {
+      commitRushBest(rushScore);
+      setRushState('over');
+    }
+    return false;
+  };
+
+  const handleRushSquareClick = ({ square }) => {
+    if (!square || rushState !== 'playing' || !rushGame) return;
+    if (rushSelectedSq && rushSelectedSq !== square) {
+      const legal = rushGame.moves({ square: rushSelectedSq, verbose: true });
+      if (legal.some((m) => m.to === square)) {
+        tryRushMove(rushSelectedSq, square);
+        return;
+      }
+    }
+    const piece = rushGame.get(square);
+    setRushSelectedSq(piece && piece.color === rushGame.turn() ? square : null);
+  };
 
   const units = useMemo(
     () => buildUnitsUpTo(progress.unlockedIndex),
@@ -240,13 +373,125 @@ export default function Puzzles({
         </div>
 
         <div className="duo-hud-pills">
-          <span className="duo-hud-pill duo-hud-streak">🔥 {Math.max(progress.streak, combo)} Streak</span>
-          <span className="duo-hud-pill duo-hud-stars">★ {totalStars} Stars</span>
+          <div className="duo-mode-switcher" role="tablist" aria-label="Puzzle mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={modeTab === 'path'}
+              className={modeTab === 'path' ? 'active' : ''}
+              onClick={() => { setModeTab('path'); setRushState('idle'); }}
+            >
+              🗺️ Endless Path
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={modeTab === 'rush'}
+              className={modeTab === 'rush' ? 'active' : ''}
+              onClick={() => { setModeTab('rush'); setActiveIndex(null); }}
+            >
+              ⚡ Puzzle Rush
+            </button>
+          </div>
+          <span className="duo-hud-pill duo-hud-streak">🔥 {Math.max(progress.streak, combo)}</span>
+          <span className="duo-hud-pill duo-hud-stars">★ {totalStars}</span>
           <span className="duo-hud-pill duo-hud-xp">✦ {progress.xp} XP</span>
         </div>
       </header>
 
-      {!activeLevel ? (
+      {modeTab === 'rush' ? (
+        <section className="rush-shell">
+          {rushState === 'idle' && (
+            <div className="rush-intro-card">
+              <span className="duo-kicker">3 MINUTES · 3 STRIKES</span>
+              <h2>⚡ Puzzle Rush</h2>
+              <p>
+                Solve as many verified chess tactics as you can in 3 minutes. Three wrong moves end the run!
+              </p>
+              <div className="rush-best-pill">🏆 Personal Best: <strong>{rushBest}</strong></div>
+              <button type="button" className="duo-primary-btn rush-start-btn" onClick={startPuzzleRush}>
+                ⚡ Start 3-Minute Rush →
+              </button>
+            </div>
+          )}
+
+          {rushState === 'playing' && rushGame && rushLevel && (
+            <section className="duo-challenge-layout">
+              <div className={`duo-board-stage ${shake ? 'duo-shake' : ''}`}>
+                <div className="duo-challenge-hud">
+                  <span className={`rush-timer ${rushSeconds <= 20 ? 'is-low' : ''}`}>
+                    ⏱ {formatRushTime(rushSeconds)}
+                  </span>
+                  <div className="rush-strikes" aria-label={`${rushStrikes} of 3 strikes`}>
+                    {[1, 2, 3].map((s) => (
+                      <span key={s} className={s <= rushStrikes ? 'strike-used' : 'strike-open'}>
+                        ✕
+                      </span>
+                    ))}
+                  </div>
+                  <span className="duo-reward-pill">Score: {rushScore}</span>
+                </div>
+
+                <div className="duo-board-frame">
+                  <Chessboard
+                    options={{
+                      position: rushGame.fen(),
+                      onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                        tryRushMove(sourceSquare, targetSquare),
+                      onSquareClick: handleRushSquareClick,
+                      allowDragging: true,
+                      darkSquareStyle: { backgroundColor: activeBoardTheme.dark },
+                      lightSquareStyle: { backgroundColor: activeBoardTheme.light },
+                      squareStyles: rushSelectedSq
+                        ? { [rushSelectedSq]: { backgroundColor: 'rgba(229, 184, 75, 0.5)' } }
+                        : {},
+                      pieces: customPieces,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <aside className="duo-challenge-sidebar">
+                <span className="duo-kicker">PUZZLE RUSH · BEST {rushBest}</span>
+                <h2>{rushLevel.title}</h2>
+                <p className="duo-prompt">{rushLevel.prompt}</p>
+                {rushFlash && (
+                  <div className={`duo-feedback ${rushFlash.startsWith('✓') ? 'feedback-success' : 'feedback-error'}`}>
+                    {rushFlash}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="duo-secondary-btn"
+                  onClick={() => { commitRushBest(rushScore); setRushState('over'); }}
+                >
+                  End Run Early
+                </button>
+              </aside>
+            </section>
+          )}
+
+          {rushState === 'over' && (
+            <div className="rush-intro-card">
+              <span className="duo-kicker">RUSH COMPLETE</span>
+              <h2>Final Score: {rushScore}</h2>
+              <p>
+                {rushScore > 0 && rushScore >= rushBest
+                  ? '🎉 New Personal Best! Synced to your profile.'
+                  : `Personal Best: ${rushBest} · Time remaining: ${formatRushTime(rushSeconds)}`}
+              </p>
+              <div className="duo-challenge-actions">
+                <button type="button" className="duo-primary-btn" onClick={startPuzzleRush}>
+                  ↻ Play Rush Again
+                </button>
+                <button type="button" className="duo-secondary-btn" onClick={() => setModeTab('path')}>
+                  Back to Endless Path
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : !activeLevel ? (
         <section className="duo-path-shell">
           <div className="duo-progress-banner">
             <div>

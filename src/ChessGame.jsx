@@ -229,6 +229,118 @@ function analysePositionsWithStockfish(fens, depth = 6) {
   });
 }
 
+function renderResultCardPng({
+  title,
+  detail,
+  playerName,
+  opponentName,
+  openingLabel,
+  timeLabel,
+  movesCount,
+  accuracyText,
+  boardMatrix,
+  darkSquare,
+  lightSquare,
+}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 800;
+  canvas.height = 440;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  // White & Yellow luxury card background
+  ctx.fillStyle = '#f8f7f3';
+  ctx.fillRect(0, 0, 800, 440);
+
+  // Outer gold accent bar & border
+  ctx.fillStyle = '#eab308';
+  ctx.fillRect(0, 0, 800, 10);
+  ctx.strokeStyle = 'rgba(202, 138, 4, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(14, 22, 772, 404);
+
+  // Left info block
+  ctx.fillStyle = '#ca8a04';
+  ctx.font = '700 13px Inter, sans-serif';
+  ctx.fillText('♔  CHESS MASTER · MATCH SUMMARY', 40, 62);
+
+  ctx.fillStyle = '#14171f';
+  ctx.font = '700 36px Georgia, serif';
+  ctx.fillText(title || 'Match Complete', 40, 114);
+
+  ctx.fillStyle = '#525b6c';
+  ctx.font = '500 15px Inter, sans-serif';
+  ctx.fillText(detail || '', 40, 146);
+
+  // Players pill
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(40, 174, 380, 74);
+  ctx.strokeStyle = 'rgba(24, 24, 27, 0.12)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(40, 174, 380, 74);
+
+  ctx.fillStyle = '#14171f';
+  ctx.font = '700 17px Inter, sans-serif';
+  ctx.fillText(`${playerName}  vs  ${opponentName}`, 58, 206);
+  ctx.fillStyle = '#525b6c';
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.fillText(`${timeLabel}  ·  ${movesCount} moves`, 58, 232);
+
+  // Opening & Accuracy
+  ctx.fillStyle = '#ca8a04';
+  ctx.font = '700 12px Inter, sans-serif';
+  ctx.fillText('OPENING', 40, 286);
+  ctx.fillStyle = '#14171f';
+  ctx.font = '600 16px Inter, sans-serif';
+  ctx.fillText(openingLabel || 'Standard Chess', 40, 310);
+
+  if (accuracyText) {
+    ctx.fillStyle = '#ca8a04';
+    ctx.font = '700 12px Inter, sans-serif';
+    ctx.fillText('STOCKFISH ACCURACY', 40, 348);
+    ctx.fillStyle = '#14171f';
+    ctx.font = '700 16px Inter, sans-serif';
+    ctx.fillText(accuracyText, 40, 372);
+  }
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '600 12px Inter, sans-serif';
+  ctx.fillText('Play free with Stockfish 19 Lite Review · Chess Master', 40, 408);
+
+  // Right miniature final board (296x296)
+  const bx = 464;
+  const by = 72;
+  const sq = 37;
+  const glyphMap = {
+    wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
+    bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚',
+  };
+
+  ctx.strokeStyle = '#eab308';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(bx - 3, by - 3, sq * 8 + 6, sq * 8 + 6);
+
+  for (let r = 0; r < 8; r += 1) {
+    for (let f = 0; f < 8; f += 1) {
+      ctx.fillStyle = (r + f) % 2 === 0 ? (lightSquare || '#f0d9b5') : (darkSquare || '#b58863');
+      ctx.fillRect(bx + f * sq, by + r * sq, sq, sq);
+      const cell = boardMatrix?.[r]?.[f];
+      if (cell) {
+        const key = `${cell.color}${cell.type}`;
+        ctx.fillStyle = cell.color === 'w' ? '#ffffff' : '#111827';
+        ctx.strokeStyle = cell.color === 'w' ? '#111827' : '#ffffff';
+        ctx.lineWidth = 0.8;
+        ctx.font = '26px "Segoe UI Symbol", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(glyphMap[key] || '', bx + f * sq + sq / 2, by + r * sq + sq / 2 + 1);
+      }
+    }
+  }
+
+  return canvas.toDataURL('image/png');
+}
+
 export default function ChessGame({
   mode = 'local',
   difficulty = 'club',
@@ -242,13 +354,15 @@ export default function ChessGame({
   reviewPgn = null,
   onBack,
   onGameEnd,
+  onToggleMute,
   selectedPieces = 'Classic',
   selectedBoard = 'Sage',
   settings = {},
 }) {
   const parsedClock = useMemo(() => parseTimeControl(timeControl), [timeControl]);
-  const startFenRef = useRef(initialFen || new Chess().fen());
-  const botColor = playerColor === 'b' ? 'w' : 'b';
+  const [startFen, setStartFen] = useState(() => initialFen || new Chess().fen());
+  const [activePlayerColor, setActivePlayerColor] = useState(playerColor);
+  const botColor = activePlayerColor === 'b' ? 'w' : 'b';
 
   const [game, setGame] = useState(() => {
     if (reviewPgn) {
@@ -273,6 +387,10 @@ export default function ChessGame({
   const [pendingMove, setPendingMove] = useState(null);
   const [stagedMove, setStagedMove] = useState(null);
   const [shareStatus, setShareStatus] = useState('');
+  const [rightHighlights, setRightHighlights] = useState({});
+  const [viewPly, setViewPly] = useState(null);
+  const [showEvalBar, setShowEvalBar] = useState(() => mode === 'coach' || Boolean(reviewPgn));
+  const [liveEvalCp, setLiveEvalCp] = useState(0);
 
   const [whiteTime, setWhiteTime] = useState(() => parsedClock.initial);
   const [blackTime, setBlackTime] = useState(() => parsedClock.initial);
@@ -349,9 +467,25 @@ export default function ChessGame({
   const result = useMemo(
     () =>
       timeoutResult ||
-      (game.isGameOver() ? getResult(game, mode, playerColor) : null),
-    [game, mode, playerColor, timeoutResult]
+      (game.isGameOver() ? getResult(game, mode, activePlayerColor) : null),
+    [game, mode, activePlayerColor, timeoutResult]
   );
+
+  const historyList = useMemo(() => game.history({ verbose: true }), [game]);
+
+  const positionSnapshots = useMemo(() => {
+    const replay = new Chess(startFen);
+    const fens = [replay.fen()];
+    for (const m of historyList) {
+      try {
+        replay.move({ from: m.from, to: m.to, promotion: m.promotion || 'q' });
+        fens.push(replay.fen());
+      } catch {
+        break;
+      }
+    }
+    return fens;
+  }, [historyList, startFen]);
 
   const displayResult = resignedResult || result;
 
@@ -475,6 +609,15 @@ export default function ChessGame({
 
       worker.onmessage = (event) => {
         const line = String(event.data || '').trim();
+
+        const evalMatch = line.match(/info .*?score (cp|mate) (-?\d+)/);
+        if (evalMatch) {
+          const type = evalMatch[1];
+          const val = Number(evalMatch[2]);
+          const sideToMove = gameRef.current.turn();
+          const rawCp = type === 'cp' ? val : val > 0 ? 10000 - val : -10000 - val;
+          setLiveEvalCp(sideToMove === 'w' ? rawCp : -rawCp);
+        }
 
         if (line === 'uciok') {
           worker.postMessage(
@@ -706,7 +849,7 @@ export default function ChessGame({
       matchId,
       mode,
       difficulty: isBotMode ? difficulty : null,
-      playerColor,
+      playerColor: activePlayerColor,
       rated,
       timeControl,
       outcome: result.outcome,
@@ -724,7 +867,7 @@ export default function ChessGame({
     mode,
     isBotMode,
     difficulty,
-    playerColor,
+    activePlayerColor,
     rated,
     opponentName,
     timeControl,
@@ -747,7 +890,7 @@ export default function ChessGame({
         return false;
       }
 
-      if (isBotMode && game.turn() !== playerColor) {
+      if (isBotMode && game.turn() !== activePlayerColor) {
         return false;
       }
 
@@ -762,8 +905,14 @@ export default function ChessGame({
 
         if (!move) return false;
 
-        if (isCoachMode && move.color === playerColor) {
+        setViewPly(null);
+        setRightHighlights({});
+
+        if (isBotMode && move.color === activePlayerColor) {
           setPrevPlayerFen(game.fen());
+        }
+
+        if (isCoachMode && move.color === activePlayerColor) {
           const opp = move.color === 'w' ? 'b' : 'w';
           const movedValue = PIECE_VALUES[move.piece] || 0;
           const capturedValue = move.captured ? PIECE_VALUES[move.captured] || 0 : 0;
@@ -839,34 +988,37 @@ export default function ChessGame({
       isBotMode,
       isCoachMode,
       activeCoach,
-      playerColor,
+      activePlayerColor,
       parsedClock.increment,
       settings.muted,
     ]
   );
 
-  const handleCoachUndo = () => {
+  const handleCoachUndo = useCallback(() => {
     if (!prevPlayerFen) return;
     try {
       const restored = new Chess(prevPlayerFen);
       setGame(restored);
       setLastMove(null);
-      setCoachGuidance((prev) =>
-        prev
-          ? {
-              ...prev,
-              type: 'tip',
-              text: prev.candidate
-                ? `Move undone! Try ${prev.candidate.san} (${prev.candidate.from}→${prev.candidate.to}) highlighted in green.`
-                : 'Move undone! Take your time and find a safer square.',
-            }
-          : null
-      );
+      setViewPly(null);
+      if (isCoachMode) {
+        setCoachGuidance((prev) =>
+          prev
+            ? {
+                ...prev,
+                type: 'tip',
+                text: prev.candidate
+                  ? `Move undone! Try ${prev.candidate.san} (${prev.candidate.from}→${prev.candidate.to}) highlighted in green.`
+                  : 'Move undone! Take your time and find a safer square.',
+              }
+            : null
+        );
+      }
       setPrevPlayerFen(null);
     } catch {
       // Ignore invalid restore
     }
-  };
+  }, [prevPlayerFen, isCoachMode]);
 
   const attemptMove = useCallback(
     (sourceSquare, targetSquare) => {
@@ -943,7 +1095,7 @@ export default function ChessGame({
         return attemptMove(sourceSquare, targetSquare);
       }
 
-      const isMyTurn = !isBotMode || game.turn() === playerColor;
+      const isMyTurn = !isBotMode || game.turn() === activePlayerColor;
 
       if (!isMyTurn) {
         if (settings.enablePremoves !== false) {
@@ -958,12 +1110,26 @@ export default function ChessGame({
 
       return attemptMove(sourceSquare, targetSquare);
     },
-    [attemptMove, game, isBotMode, playerColor, retryMode, settings.enablePremoves]
+    [attemptMove, game, isBotMode, activePlayerColor, retryMode, settings.enablePremoves]
   );
+
+  const onSquareRightClick = useCallback(({ square }) => {
+    if (!square) return;
+    setRightHighlights((prev) => {
+      const curr = prev[square];
+      const next = { ...prev };
+      if (!curr) next[square] = 'yellow';
+      else if (curr === 'yellow') next[square] = 'green';
+      else if (curr === 'green') next[square] = 'red';
+      else delete next[square];
+      return next;
+    });
+  }, []);
 
   const onSquareClick = useCallback(
     ({ square }) => {
       if (!square) return;
+      setRightHighlights({});
 
       if (retryMode && analysisResults && reviewPly !== null) {
         const reviewedMove = analysisResults.moves[reviewPly];
@@ -982,9 +1148,9 @@ export default function ChessGame({
         return;
       }
 
-      if (gameOver) return;
+      if (gameOver || viewPly !== null) return;
 
-      const isMyTurn = !isBotMode || game.turn() === playerColor;
+      const isMyTurn = !isBotMode || game.turn() === activePlayerColor;
 
       if (!isMyTurn) {
         if (settings.enablePremoves === false) return;
@@ -1000,7 +1166,7 @@ export default function ChessGame({
 
         const piece = game.get(square);
 
-        if (piece && piece.color === (isBotMode ? playerColor : game.turn())) {
+        if (piece && piece.color === (isBotMode ? activePlayerColor : game.turn())) {
           setSelectedSquare(square);
         }
 
@@ -1032,8 +1198,9 @@ export default function ChessGame({
     [
       game,
       gameOver,
+      viewPly,
       isBotMode,
-      playerColor,
+      activePlayerColor,
       selectedSquare,
       attemptMove,
       retryMode,
@@ -1047,13 +1214,15 @@ export default function ChessGame({
   // RESET / NEW GAME
   // ============================================
 
-  const resetGame = () => {
+  const resetGame = (swapSides = false) => {
     const initialTime = parsedClock.initial;
     const fresh = new Chess();
-    startFenRef.current = fresh.fen();
+    setStartFen(fresh.fen());
+    const nextColor = swapSides ? (activePlayerColor === 'w' ? 'b' : 'w') : activePlayerColor;
+    setActivePlayerColor(nextColor);
 
     setGame(fresh);
-    setOrientation('white');
+    setOrientation(nextColor === 'b' ? 'black' : 'white');
     setLastMove(null);
     setWhiteTime(initialTime);
     setBlackTime(initialTime);
@@ -1062,6 +1231,9 @@ export default function ChessGame({
     setResignedResult(null);
     setStagedMove(null);
     setShareStatus('');
+    setRightHighlights({});
+    setViewPly(null);
+    setLiveEvalCp(0);
 
     setMatchId(
       `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -1084,38 +1256,89 @@ export default function ChessGame({
   };
 
   const handleShareResult = async () => {
-    const accLine = analysisResults
-      ? `\nAccuracy: White ${analysisResults.whiteAccuracy}% · Black ${analysisResults.blackAccuracy}%`
+    const accuracyText = analysisResults
+      ? `White ${analysisResults.whiteAccuracy}% · Black ${analysisResults.blackAccuracy}%`
       : '';
-    const openingLine = currentOpening
-      ? `\nOpening: ${currentOpening.eco} ${currentOpening.name}`
-      : '';
-    const summary = `♟️ Chess Master — ${displayResult?.title || 'Match Complete'}\n${playerName} vs ${opponentName} (${parsedClock.label})\nMoves: ${game.history().length}${openingLine}${accLine}\nPlay free at ${window.location.origin}`;
+    const openingLabel = currentOpening
+      ? `${currentOpening.eco} · ${currentOpening.name}`
+      : 'Standard Chess';
 
+    // Generate & download crisp White & Yellow PNG result card
     try {
-      if (navigator.share) {
-        await navigator.share({ title: 'Chess Master Match Summary', text: summary });
-        setShareStatus('Shared!');
-      } else {
-        await navigator.clipboard.writeText(summary);
-        setShareStatus('Copied summary!');
+      const dataUrl = renderResultCardPng({
+        title: displayResult?.title || 'Match Complete',
+        detail: displayResult?.detail || '',
+        playerName,
+        opponentName,
+        openingLabel,
+        timeLabel: parsedClock.label,
+        movesCount: game.history().length,
+        accuracyText,
+        boardMatrix: game.board(),
+        darkSquare: activeBoardTheme.dark,
+        lightSquare: activeBoardTheme.light,
+      });
+      if (dataUrl) {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `chess-master-result-${Date.now()}.png`;
+        a.click();
+        setShareStatus('✓ Saved PNG Card!');
       }
     } catch {
-      try {
-        await navigator.clipboard.writeText(summary);
-        setShareStatus('Copied summary!');
-      } catch {
-        setShareStatus('Copy unavailable');
-      }
+      const summary = `♟️ Chess Master — ${displayResult?.title || 'Match Complete'}\n${playerName} vs ${opponentName} (${parsedClock.label})\nOpening: ${openingLabel}\nMoves: ${game.history().length}`;
+      navigator.clipboard?.writeText(summary).catch(() => {});
+      setShareStatus('✓ Copied summary!');
     }
-    window.setTimeout(() => setShareStatus(''), 2500);
+    window.setTimeout(() => setShareStatus(''), 2800);
   };
 
-  const flipBoard = () => {
+  const flipBoard = useCallback(() => {
     setOrientation((current) =>
       current === 'white' ? 'black' : 'white'
     );
-  };
+  }, []);
+
+  // Keyboard shortcuts: ArrowLeft/ArrowRight history step, F flip, Z undo
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      const tag = event.target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        event.target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        if (positionSnapshots.length <= 1) return;
+        setViewPly((curr) => {
+          const base = curr === null ? positionSnapshots.length - 1 : curr;
+          return Math.max(0, base - 1);
+        });
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        if (viewPly === null) return;
+        setViewPly((curr) => {
+          if (curr === null) return null;
+          const next = curr + 1;
+          return next >= positionSnapshots.length - 1 ? null : next;
+        });
+      } else if (event.key === 'f' || event.key === 'F') {
+        event.preventDefault();
+        flipBoard();
+      } else if ((event.key === 'z' || event.key === 'Z') && isBotMode && !gameOver) {
+        event.preventDefault();
+        handleCoachUndo();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [positionSnapshots.length, viewPly, flipBoard, isBotMode, gameOver, handleCoachUndo]);
 
   const handleNewGame = () => {
     if (!gameOver && game.history().length > 0) {
@@ -1191,7 +1414,7 @@ export default function ChessGame({
         return;
       }
 
-      const replayGame = new Chess(startFenRef.current);
+      const replayGame = new Chess(startFen);
       const fens = [replayGame.fen()];
 
       for (let index = 0; index < history.length; index++) {
@@ -1293,7 +1516,7 @@ export default function ChessGame({
     } finally {
       setAnalysisLoading(false);
     }
-  }, [game]);
+  }, [game, startFen]);
 
   useEffect(() => {
     if (reviewPgn && !reviewAutoTriggered.current) {
@@ -1350,9 +1573,75 @@ export default function ChessGame({
     ? activeReviewMove.beforeFen
     : activeReviewMove
       ? activeReviewMove.afterFen
-      : stagedMove
-        ? stagedMove.fen
-        : game.fen();
+      : viewPly !== null && positionSnapshots[viewPly]
+        ? positionSnapshots[viewPly]
+        : stagedMove
+          ? stagedMove.fen
+          : game.fen();
+
+  const checkedKingSquare = useMemo(() => {
+    if (!game.isCheck() || viewPly !== null || activeReviewMove) return null;
+    return (
+      game
+        .board()
+        .flat()
+        .find((piece) => piece?.type === 'k' && piece.color === game.turn())
+        ?.square || null
+    );
+  }, [game, viewPly, activeReviewMove]);
+
+  const effectiveEvalCp = activeReviewMove ? activeReviewMove.whiteEval : liveEvalCp;
+  const evalWhitePercent = Math.max(
+    5,
+    Math.min(95, Math.round(cpToWinPercent(effectiveEvalCp)))
+  );
+  const evalLabel =
+    Math.abs(effectiveEvalCp) >= 9000
+      ? `M${Math.max(1, 10000 - Math.abs(effectiveEvalCp))}`
+      : `${effectiveEvalCp >= 0 ? '+' : ''}${(effectiveEvalCp / 100).toFixed(1)}`;
+
+  const combinedSquareStyles = useMemo(() => {
+    const styles = {};
+    // 1. Last move from/to highlights
+    if (settings.highlightLastMove !== false && !activeReviewMove && viewPly === null && lastMove) {
+      styles[lastMove.from] = { backgroundColor: 'rgba(234, 179, 8, 0.34)' };
+      styles[lastMove.to] = { backgroundColor: 'rgba(234, 179, 8, 0.44)' };
+    }
+    // 2. Pulsing ring on checked king
+    if (checkedKingSquare) {
+      styles[checkedKingSquare] = {
+        backgroundColor: 'rgba(220, 38, 38, 0.42)',
+        boxShadow: 'inset 0 0 0 4px #dc2626, 0 0 14px rgba(220, 38, 38, 0.72)',
+      };
+    }
+    // 3. Coach candidate suggestion highlight
+    if (isCoachMode && coachGuidance?.candidate) {
+      styles[coachGuidance.candidate.from] = { backgroundColor: 'rgba(34, 197, 94, 0.45)' };
+      styles[coachGuidance.candidate.to] = {
+        backgroundColor: 'rgba(34, 197, 94, 0.3)',
+        boxShadow: 'inset 0 0 0 3px #16a34a',
+      };
+    }
+    // 4. Right-click custom square highlights
+    const colorMap = {
+      yellow: 'rgba(234, 179, 8, 0.55)',
+      green: 'rgba(34, 197, 94, 0.5)',
+      red: 'rgba(239, 68, 68, 0.52)',
+    };
+    for (const [sq, col] of Object.entries(rightHighlights)) {
+      styles[sq] = { backgroundColor: colorMap[col] };
+    }
+    return styles;
+  }, [
+    settings.highlightLastMove,
+    activeReviewMove,
+    viewPly,
+    lastMove,
+    checkedKingSquare,
+    isCoachMode,
+    coachGuidance,
+    rightHighlights,
+  ]);
 
   const bestMoveArrow =
     activeReviewMove && showBestArrow && activeReviewMove.bestMove && activeReviewMove.bestMove.length >= 4
@@ -1408,15 +1697,44 @@ export default function ChessGame({
             </div>
           </a>
 
-          <div className="game-mode-pill">
-            <span className="mode-dot" />
+          <div className="chess-topbar-controls">
+            {currentOpening && (
+              <span className="opening-header-badge" title={currentOpening.name}>
+                📖 {currentOpening.eco} · {currentOpening.name}
+              </span>
+            )}
 
-            {isCoachMode
-              ? `COACH ${activeCoach.name.toUpperCase()}`
-              : isBotMode
-                ? `STOCKFISH ${difficulty.toUpperCase()}`
-                : 'PLAY WITH FRIEND'}{' '}
-            · {timeLabel}
+            <button
+              type="button"
+              className={`header-icon-btn ${showEvalBar ? 'is-active' : ''}`}
+              onClick={() => setShowEvalBar((v) => !v)}
+              title="Toggle Live Evaluation Bar"
+            >
+              📊 Eval
+            </button>
+
+            {onToggleMute && (
+              <button
+                type="button"
+                className="header-icon-btn"
+                onClick={onToggleMute}
+                aria-label={settings.muted ? 'Unmute audio' : 'Mute audio'}
+                title={settings.muted ? 'Unmute sound' : 'Mute sound'}
+              >
+                {settings.muted ? '🔇' : '🔊'}
+              </button>
+            )}
+
+            <div className="game-mode-pill">
+              <span className="mode-dot" />
+
+              {isCoachMode
+                ? `COACH ${activeCoach.name.toUpperCase()}`
+                : isBotMode
+                  ? `STOCKFISH ${difficulty.toUpperCase()}`
+                  : 'PLAY WITH FRIEND'}{' '}
+              · {timeLabel}
+            </div>
           </div>
         </header>
 
@@ -1456,7 +1774,21 @@ export default function ChessGame({
                   </span>
                 </div>
 
-                <div className="board-inner clean-board-inner">
+                <div className="board-inner clean-board-inner board-with-eval">
+                  {showEvalBar && (
+                    <div
+                      className="live-eval-bar"
+                      title={`Evaluation: ${evalLabel}`}
+                      aria-label={`Position evaluation ${evalLabel}`}
+                    >
+                      <div
+                        className="live-eval-white"
+                        style={{ height: `${evalWhitePercent}%` }}
+                      />
+                      <span className="live-eval-label">{evalLabel}</span>
+                    </div>
+                  )}
+
                   <div
                     className="chess-svg-board"
                     style={{
@@ -1470,13 +1802,16 @@ export default function ChessGame({
                         position: displayedFen,
                         onPieceDrop,
                         onSquareClick,
+                        onSquareRightClick,
+                        allowDrawingArrows: true,
+                        clearArrowsOnClick: true,
                         boardOrientation: orientation,
                         boardStyle: {
                           width: boardWidth,
                           maxWidth: '100%',
                           borderRadius: '4px',
                         },
-                        allowDragging: retryMode || (!gameOver && !isBotThinking),
+                        allowDragging: retryMode || (viewPly === null && !gameOver && !isBotThinking),
                         showNotation: settings.showCoordinates !== false,
                         animationDurationInMs:
                           settings.animationSpeed === 'instant'
@@ -1494,18 +1829,7 @@ export default function ChessGame({
                           backgroundColor: activeBoardTheme.light,
                         },
 
-                        squareStyles:
-                          isCoachMode && coachGuidance?.candidate
-                            ? {
-                                [coachGuidance.candidate.from]: {
-                                  backgroundColor: 'rgba(34, 197, 94, 0.45)',
-                                },
-                                [coachGuidance.candidate.to]: {
-                                  backgroundColor: 'rgba(34, 197, 94, 0.3)',
-                                  boxShadow: 'inset 0 0 0 3px #16a34a',
-                                },
-                              }
-                            : {},
+                        squareStyles: combinedSquareStyles,
 
                         // Dynamic piece theme
                         pieces: customPieces,
@@ -1789,6 +2113,46 @@ export default function ChessGame({
               {isBotThinking && <span className="thinking-pulse" />}
             </div>
 
+            {/* Clickable Move History Navigation Strip */}
+            {historyList.length > 0 && (
+              <div className="move-history-strip" aria-label="Move history navigation">
+                <button
+                  type="button"
+                  className={`move-hist-chip ${viewPly === 0 ? 'is-active' : ''}`}
+                  onClick={() => setViewPly(0)}
+                >
+                  Start
+                </button>
+                {historyList.map((m, idx) => {
+                  const ply = idx + 1;
+                  const isCurrent =
+                    viewPly === ply || (viewPly === null && ply === historyList.length);
+                  return (
+                    <button
+                      key={`${ply}-${m.san}`}
+                      type="button"
+                      className={`move-hist-chip ${isCurrent ? 'is-active' : ''}`}
+                      onClick={() =>
+                        setViewPly(ply === historyList.length ? null : ply)
+                      }
+                    >
+                      {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
+                      {m.san}
+                    </button>
+                  );
+                })}
+                {viewPly !== null && (
+                  <button
+                    type="button"
+                    className="move-hist-live"
+                    onClick={() => setViewPly(null)}
+                  >
+                    ● Live
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Board actions */}
             <div className="board-actions clean-actions">
               <button
@@ -1891,15 +2255,15 @@ export default function ChessGame({
                   type="button"
                   onClick={handleShareResult}
                 >
-                  {shareStatus || '📋 Share Result'}
+                  {shareStatus || '🖼️ Share Result Card'}
                 </button>
 
                 <button
                   className="action-btn action-primary"
                   type="button"
-                  onClick={resetGame}
+                  onClick={() => resetGame(true)}
                 >
-                  ↻ Play Again
+                  ↻ Rematch (Swap Sides)
                 </button>
 
                 <button

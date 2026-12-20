@@ -485,3 +485,95 @@
   border-color: var(--accent);
   color: var(--text-primary);
 }
+
+
+/* PUZZLE RUSH (3-MIN / 3-STRIKE) */
+.duo-mode-switcher {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  gap: 4px;
+}
+
+.duo-mode-switcher button {
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.duo-mode-switcher button.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.rush-shell {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.rush-intro-card {
+  max-width: 520px;
+  margin: 28px auto;
+  padding: 28px;
+  border-radius: 18px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.rush-intro-card h2 {
+  margin: 6px 0 10px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 30px;
+}
+
+.rush-intro-card p {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.rush-best-pill {
+  display: inline-block;
+  margin-bottom: 18px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  font-size: 13px;
+}
+
+.rush-start-btn {
+  width: 100%;
+  padding: 12px 18px;
+}
+
+.rush-timer {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.rush-timer.is-low {
+  color: #dc2626;
+}
+
+.rush-strikes {
+  display: flex;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.strike-used { color: #dc2626; }
+.strike-open { color: var(--border-subtle); }
