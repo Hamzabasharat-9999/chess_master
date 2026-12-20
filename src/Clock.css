@@ -1,0 +1,22 @@
+.chess-clocks { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.chess-clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 9px 13px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.chess-clock .clock-indicator { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--text-secondary); opacity: 0.45; }
+.chess-clock .clock-player { flex: 1; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; }
+.chess-clock .clock-time { font-variant-numeric: tabular-nums; font-size: clamp(19px, 3vw, 24px); letter-spacing: .035em; color: var(--text-primary); }
+.chess-clock.clock-active { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+.chess-clock.clock-active .clock-indicator { background: var(--accent); opacity: 1; box-shadow: 0 0 10px var(--accent-soft); }
+.chess-clock.clock-low { border-color: #dc2626; background: rgba(220, 38, 38, 0.1); color: #b91c1c; animation: clock-pulse 1s ease-in-out infinite alternate; }
+.chess-clock.clock-low .clock-time { color: #b91c1c; }
+.chess-clock.clock-low .clock-indicator { background: #dc2626; opacity: 1; }
+@keyframes clock-pulse { to { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14); } }

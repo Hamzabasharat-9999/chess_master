@@ -1,0 +1,381 @@
+.lb-page {
+  min-height: 100vh;
+  padding: 28px clamp(16px, 4vw, 48px) 56px;
+  background: radial-gradient(circle at 50% 0%, rgba(229, 184, 75, 0.1), transparent 46%), #0d0f14;
+  color: #f5f2e9;
+  font-family: 'Inter', sans-serif;
+}
+
+.lb-header {
+  max-width: 1020px;
+  margin: 0 auto 22px;
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.lb-back-btn {
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e7e1d1;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lb-eyebrow {
+  margin: 0 0 4px;
+  color: #e5b84b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.lb-header h1 {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(26px, 3.6vw, 36px);
+}
+
+.lb-sub {
+  margin: 6px 0 0;
+  color: #9ba4b4;
+  font-size: 13px;
+}
+
+.lb-toolbar {
+  max-width: 1020px;
+  margin: 0 auto 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 11px;
+  background: #141821;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lb-tabs button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9ba4b4;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lb-tabs button.active {
+  background: linear-gradient(120deg, #f3dc84, #d4af37);
+  color: #16130a;
+}
+
+.lb-search {
+  min-width: 220px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #141821;
+  color: #f5f2e9;
+  font-size: 13px;
+  outline: none;
+}
+
+.lb-search:focus {
+  border-color: #e5b84b;
+}
+
+.lb-pinned-rank {
+  max-width: 1020px;
+  margin: 0 auto 20px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(229, 184, 75, 0.38);
+  background: linear-gradient(120deg, rgba(229, 184, 75, 0.14), rgba(20, 24, 33, 0.9));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.lb-pinned-rank > span:first-child {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #e5b84b;
+}
+
+.lb-pinned-metric {
+  margin-left: auto;
+  color: #f3dc84;
+  font-size: 15px;
+}
+
+.lb-podium-grid {
+  max-width: 1020px;
+  margin: 0 auto 22px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.lb-podium-card {
+  padding: 20px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #141821;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.podium-gold {
+  border-color: rgba(229, 184, 75, 0.55);
+  background: linear-gradient(160deg, rgba(229, 184, 75, 0.15), #141821);
+}
+
+.podium-silver { border-color: rgba(203, 213, 225, 0.35); }
+.podium-bronze { border-color: rgba(217, 119, 6, 0.35); }
+
+.lb-podium-medal { font-size: 26px; }
+
+.lb-podium-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: rgba(229, 184, 75, 0.14);
+  border: 1px solid rgba(229, 184, 75, 0.35);
+  font-size: 24px;
+  font-weight: 800;
+  color: #f3dc84;
+}
+
+.lb-podium-card h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+
+.lb-podium-score {
+  font-size: 20px;
+  color: #f3dc84;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-podium-card small {
+  color: #9ba4b4;
+  font-size: 11.5px;
+}
+
+.lb-solo-note {
+  max-width: 1020px;
+  margin: 0 auto 18px;
+  padding: 12px 16px;
+  border-radius: 11px;
+  border: 1px solid rgba(229, 184, 75, 0.25);
+  background: rgba(229, 184, 75, 0.08);
+  color: #f1dfaa;
+  font-size: 12.5px;
+}
+
+.lb-table-card {
+  max-width: 1020px;
+  margin: 0 auto;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #141821;
+  overflow: hidden;
+}
+
+.lb-table-head,
+.lb-row {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1.5fr) 110px 90px 120px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+}
+
+.lb-table-head {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #848e9f;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lb-col-right,
+.lb-score-cell { text-align: right; }
+
+.lb-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+}
+
+.lb-row:last-child { border-bottom: 0; }
+.lb-row-me { background: rgba(229, 184, 75, 0.09); }
+
+.lb-rank-num { font-weight: 800; color: #9ba4b4; }
+
+.lb-player-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lb-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3dc84;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.lb-player-cell strong {
+  display: block;
+  font-size: 13.5px;
+}
+
+.lb-player-cell small {
+  color: #8f98a8;
+  font-size: 11px;
+}
+
+.lb-you-tag {
+  margin-left: 7px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #e5b84b;
+  color: #16130a;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.lb-tier-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid;
+}
+
+.tier-master { color: #f472b6; border-color: rgba(244, 114, 182, 0.45); background: rgba(244, 114, 182, 0.12); }
+.tier-platinum { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.12); }
+.tier-gold { color: #e5b84b; border-color: rgba(229, 184, 75, 0.45); background: rgba(229, 184, 75, 0.12); }
+.tier-silver { color: #cbd5e1; border-color: rgba(203, 213, 225, 0.35); background: rgba(203, 213, 225, 0.1); }
+.tier-bronze { color: #fb923c; border-color: rgba(251, 146, 60, 0.35); background: rgba(251, 146, 60, 0.1); }
+
+.lb-level-cell { color: #b4bdcb; font-size: 12.5px; }
+.lb-score-cell { color: #f3dc84; font-variant-numeric: tabular-nums; }
+
+.lb-state-box,
+.lb-error-box {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 32px;
+  border-radius: 16px;
+  text-align: center;
+  background: #141821;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lb-error-box { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+.lb-no-match { padding: 24px; text-align: center; color: #9ba4b4; margin: 0; }
+
+.lb-spinner {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(229, 184, 75, 0.25);
+  border-top-color: #e5b84b;
+  animation: lb-spin 700ms linear infinite;
+}
+
+@keyframes lb-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 760px) {
+  .lb-podium-grid { grid-template-columns: 1fr; }
+  .lb-table-head,
+  .lb-row { grid-template-columns: 48px minmax(0, 1fr) 86px; }
+  .lb-table-head span:nth-child(3),
+  .lb-table-head span:nth-child(4),
+  .lb-row > span:nth-child(3),
+  .lb-row > span:nth-child(4) { display: none; }
+}
+
+
+/* =========================================================
+   LIGHT-BASE TOKENS FOR LEADERBOARD
+========================================================= */
+.lb-page {
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+.lb-eyebrow,
+.lb-pinned-rank > span:first-child { color: var(--accent-hover); }
+.lb-sub,
+.lb-table-head,
+.lb-rank-num,
+.lb-player-cell small,
+.lb-level-cell,
+.lb-podium-card small,
+.lb-no-match { color: var(--text-secondary); }
+.lb-back-btn,
+.lb-tabs,
+.lb-search,
+.lb-podium-card,
+.lb-table-card,
+.lb-state-box {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+}
+.lb-tabs button { color: var(--text-secondary); }
+.lb-tabs button.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.lb-pinned-rank,
+.lb-solo-note {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+.lb-pinned-metric,
+.lb-podium-score,
+.lb-score-cell { color: var(--accent-hover); }
+.podium-gold { border-color: var(--accent); background: linear-gradient(160deg, var(--accent-soft), var(--bg-surface)); }
+.lb-podium-avatar,
+.lb-avatar {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+.lb-table-head,
+.lb-row { border-bottom-color: var(--border-subtle); }
+.lb-row-me { background: var(--accent-soft); }
+.lb-you-tag { background: var(--accent); color: var(--accent-contrast); }
+.lb-error-box { background: rgba(220, 38, 38, 0.08); color: #b91c1c; border-color: rgba(220, 38, 38, 0.3); }

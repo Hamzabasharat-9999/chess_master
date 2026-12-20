@@ -1,0 +1,300 @@
+.rec-card {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(229, 184, 75, 0.28);
+  background: linear-gradient(145deg, rgba(229, 184, 75, 0.08), rgba(20, 24, 33, 0.94));
+}
+
+.rec-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.rec-coach-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rec-coach-intro h3 {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 19px;
+  color: #fffdf7;
+}
+
+.rec-edit-btn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #d6d1c4;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rec-action-strip p {
+  margin: 0 0 14px;
+  color: #aeb7c6;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rec-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rec-btn-primary,
+.rec-btn-secondary {
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rec-btn-primary {
+  border: 1px solid rgba(255, 236, 170, 0.55);
+  background: linear-gradient(120deg, #f3dc84, #d4af37);
+  color: #16130a;
+}
+
+.rec-btn-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f3efe4;
+}
+
+.starter-demo-wrap {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.starter-demo-board {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(229, 184, 75, 0.35);
+}
+
+.starter-lesson-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.starter-lesson-tabs button {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #b4bdcb;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.starter-lesson-tabs button.active {
+  border-color: #e5b84b;
+  background: rgba(229, 184, 75, 0.16);
+  color: #f3dc84;
+}
+
+.starter-demo-prompt {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  color: #f5f2e9;
+}
+
+.starter-demo-status {
+  margin: 0 0 12px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.starter-demo-status.ok {
+  background: rgba(34, 197, 94, 0.14);
+  color: #86efac;
+}
+
+.starter-demo-status.hint {
+  background: rgba(250, 204, 21, 0.12);
+  color: #fde047;
+}
+
+/* FLOATING COACH DRAWER */
+.coach-floating-wrap {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 980;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.coach-drawer-card {
+  width: min(320px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(229, 184, 75, 0.42);
+  background: linear-gradient(155deg, #171c27, #0e1118);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+  color: #f5f2e9;
+}
+
+.coach-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.coach-drawer-head strong {
+  display: block;
+  font-size: 13.5px;
+}
+
+.coach-drawer-head small {
+  color: #e5b84b;
+  font-size: 11px;
+}
+
+.coach-drawer-close {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e5e7eb;
+  cursor: pointer;
+}
+
+.coach-drawer-tip {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #dbe2ee;
+}
+
+.coach-switch-link {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #e5b84b;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coach-pill-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 184, 75, 0.48);
+  background: linear-gradient(135deg, #1a202d, #11151d);
+  color: #f6ebd0;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+}
+
+.coach-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.8);
+}
+
+@media (max-width: 680px) {
+  .starter-demo-wrap {
+    grid-template-columns: 1fr;
+  }
+  .starter-demo-board {
+    max-width: 240px;
+  }
+}
+
+
+/* =========================================================
+   LIGHT-BASE TOKENS FOR COACH DRAWER & RECOMMENDED CARD
+========================================================= */
+.rec-card {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+}
+.rec-coach-intro h3 { color: var(--text-primary); }
+.rec-action-strip p { color: var(--text-secondary); }
+.rec-edit-btn,
+.rec-btn-secondary {
+  background: var(--bg-app);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+.rec-btn-primary {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.coach-drawer-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16);
+  color: var(--text-primary);
+}
+.coach-drawer-head small,
+.coach-switch-link { color: var(--accent-hover); }
+.coach-drawer-close {
+  background: var(--bg-app);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+.coach-drawer-tip { color: var(--text-secondary); }
+.coach-pill-trigger {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--accent);
+  color: var(--text-primary);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+}
+
+.coach-drawer-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+.coach-play-btn {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.coach-play-btn:hover {
+  background: var(--accent-hover);
+}

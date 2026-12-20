@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsUser(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      // Signed-in users can read player profiles for the Leaderboard.
+      // Note: for stricter privacy in production, move private fields (email, settings)
+      // to a /users/{userId}/private subcollection restricted to ownsUser(userId).
+      allow read: if signedIn();
+      allow create, update, delete: if ownsUser(userId);
+
+      match /matches/{matchId} {
+        allow read, create, update, delete: if ownsUser(userId);
+      }
+    }
+
+    match /games/{gameId} {
+      function isParticipant() {
+        return signedIn() && request.auth.uid in resource.data.players.keys();
+      }
+
+      // Allow participants to read/listen; allow non-participants to fetch a specific
+      // waiting room by ID (get) without allowing collection-wide listing of waiting rooms.
+      allow get: if signedIn() && (isParticipant() || resource.data.status == 'waiting');
+      allow list: if isParticipant();
+
+      allow create: if signedIn()
+        && request.resource.data.players.keys().hasOnly([request.auth.uid])
+        && request.resource.data.players[request.auth.uid].color == 'w'
+        && request.resource.data.status == 'waiting';
+
+      // A second authenticated user may claim the empty Black seat in a waiting room,
+      // or an active participant may push moves, chat messages, or match completion state.
+      allow update: if signedIn() && (
+        (
+          resource.data.status == 'waiting'
+          && request.resource.data.status == 'active'
+          && resource.data.players.keys().size() == 1
+          && request.resource.data.players.keys().size() == 2
+          && !(request.auth.uid in resource.data.players.keys())
+          && request.resource.data.players[request.auth.uid].color == 'b'
+          && request.resource.data.players.diff(resource.data.players).affectedKeys().hasOnly([request.auth.uid])
+        )
+        || (
+          isParticipant()
+          && request.resource.data.players == resource.data.players
+          && (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fen', 'history'])
+            || (
+              resource.data.status == 'active'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['chat'])
+            )
+            || (
+              request.resource.data.status == 'completed'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'chat', 'endedAt', 'result'])
+            )
+          )
+        )
+      );
+    }
+  }
+}
